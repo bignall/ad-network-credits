@@ -2,7 +2,7 @@
 /**
  * Plugin Name:       Ad Network Credits
  * Description:       Credits and an ad exchange for Ad Network: members earn credits, spend them to run their ads, and show each other's ads on their own websites.
- * Version:           1.0.0
+ * Version:           1.1.0
  * Requires at least: 6.4
  * Requires PHP:      8.1
  * Requires Plugins:  ad-network

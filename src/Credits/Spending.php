@@ -67,7 +67,7 @@ final class Spending {
 	private static array $members = array();
 
 	public static function init(): void {
-		add_action( 'adn_event_recorded', array( self::class, 'onEvent' ), 10, 2 );
+		add_action( 'adn_event_recorded', array( self::class, 'onEvent' ), 10, 3 );
 		add_action( 'adn_ledger_recorded', array( self::class, 'onLedger' ) );
 		add_action( self::NOTIFY, array( self::class, 'notify' ), 10, 2 );
 		add_filter( 'display_post_states', array( self::class, 'states' ), 30, 2 );
@@ -237,13 +237,17 @@ final class Spending {
 	 *
 	 * @internal Hooked to `adn_event_recorded`.
 	 *
-	 * @param int $ad_id Ad ID.
-	 * @param int $event Events::VIEW or Events::CLICK.
+	 * @param int $ad_id    Ad ID.
+	 * @param int $event    Events::VIEW or Events::CLICK.
+	 * @param int $serve_id The serve: a member's own ad on their own exchange site is free.
 	 */
-	public static function onEvent( $ad_id, $event ): void {
+	public static function onEvent( $ad_id, $event, $serve_id = 0 ): void {
 		$ad_id = (int) $ad_id;
 		$event = (int) $event;
 		if ( ! in_array( $event, array( Events::VIEW, Events::CLICK ), true ) || ! self::isPaid( $ad_id ) ) {
+			return;
+		}
+		if ( \AdNetworkCredits\Exchange\Hub::isOwnSite( $ad_id, (int) $serve_id ) ) {
 			return;
 		}
 		$cost = self::cost( $event, self::prices() );

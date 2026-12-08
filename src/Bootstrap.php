@@ -15,8 +15,8 @@ final class Bootstrap {
 
 	public const PREFIX = 'adn_credits';
 
-	/** The oldest Ad Network the add-on works with: the first without credits built in. */
-	public const NEEDS_AD_NETWORK = '0.25.0';
+	/** The oldest Ad Network the add-on works with: the first that shows exchange ads itself. */
+	public const NEEDS_AD_NETWORK = '0.26.0';
 
 	public static function plugin( string $file ): Plugin {
 		return Plugin::create( $file, self::PREFIX )

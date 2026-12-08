@@ -14,7 +14,6 @@ use AdNetwork\Ads;
 use AdNetwork\Features;
 use AdNetworkCredits\Credits\Allowance;
 use AdNetworkCredits\Credits\Credits;
-use AdNetworkCredits\Exchange\Partner;
 use AdNetworkCredits\Exchange\Sites;
 use AdNetworkCredits\Settings;
 use AdNetworkCredits\Vendor\Bignall\WPFoundation\Plugin;
@@ -167,7 +166,7 @@ final class SettingsPage {
 		);
 	}
 
-	/** Exchange: run one on this site, or show ads from another site's. */
+	/** Exchange: run one on this site. */
 	public static function exchangeTab( Fields $f ): void {
 		$name = Credits::name();
 
@@ -215,44 +214,11 @@ final class SettingsPage {
 				}
 			);
 		}
-
-		$f->heading(
-			__( 'Show ads from another site\'s exchange', 'ad-network-credits' ),
-			__( 'If you\'re a member of a site that runs an exchange, add this site under Ads → Credits there to get a key, then enter it here. What this site earns goes to your balance on that site.', 'ad-network-credits' )
+		$f->html(
+			'',
+			static function (): void {
+				echo '<p class="description">' . esc_html__( 'To show ads from another site\'s exchange on this site, use Ads → Settings → Exchange. That\'s part of Ad Network and doesn\'t need this add-on.', 'ad-network-credits' ) . '</p>';
+			}
 		);
-		$joined = Partner::joined();
-		if ( $joined ) {
-			$f->html(
-				__( 'Joined', 'ad-network-credits' ),
-				static function () use ( $joined ): void {
-					echo '<p>' . wp_kses(
-						sprintf(
-							/* translators: 1: link to the exchange site, 2: this site's name there */
-							__( 'This site is in the exchange on %1$s as <strong>%2$s</strong>.', 'ad-network-credits' ),
-							'<a href="' . esc_url( (string) $joined['hubUrl'] ) . '">' . esc_html( '' !== (string) $joined['hub'] ? (string) $joined['hub'] : (string) $joined['hubUrl'] ) . '</a>',
-							esc_html( (string) $joined['name'] )
-						),
-						array(
-							'a'      => array( 'href' => true ),
-							'strong' => array(),
-						)
-					) . '</p>';
-				}
-			);
-			$f->number(
-				'exchange_mix',
-				__( 'Exchange ads in', 'ad-network-credits' ),
-				__( 'Exchange ads always fill spots this site has no ad for. Set a share to also give them that share of the other spots. 0 for only empty spots.', 'ad-network-credits' ),
-				0,
-				100,
-				1,
-				'',
-				__( '% of spots', 'ad-network-credits' )
-			);
-			$f->checkbox( 'exchange_leave', __( 'Leave', 'ad-network-credits' ), __( 'Leave the exchange when I save', 'ad-network-credits' ) );
-		} else {
-			$f->text( 'exchange_hub', __( 'Exchange site', 'ad-network-credits' ), __( 'The address of the site that runs the exchange.', 'ad-network-credits' ), 'https://', 'regular-text', 'url' );
-			$f->text( 'exchange_key', __( 'Key', 'ad-network-credits' ), __( 'From Ads → Credits → Your sites on the exchange site. Saving joins.', 'ad-network-credits' ), 'adnx_…', 'regular-text', 'text', true );
-		}
 	}
 }

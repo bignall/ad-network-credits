@@ -11,12 +11,13 @@
  *   address matches, and answers with the site's number and where to load ads from.
  * - **Serving:** the partner's pages ask `POST /adn/v1/exchange/serve` for ads. Only browsers on the
  *   partner's own address are answered (their Origin). The hub picks from members' ads marked "Also
- *   show on partner sites" that can pay, never the site owner's own ads, never third-party code, and
- *   not ads limited by "Only show on" targeting (that's about this site's pages). Each serve is
+ *   show on partner sites" that can pay, never third-party code, and not ads limited by "Only show
+ *   on" targeting (that's about this site's pages). A member's own ads go on their own site too,
+ *   free: nothing is charged for them there, and the site earns nothing from them. Each serve is
  *   recorded here with the placement `x:{site}`, and the ad's views and clicks are reported back to
  *   this hub, so its counts are the only ones that matter.
  * - **Paying:** each view or click of an exchange ad charges the advertiser as usual (Spending), and
- *   adds the partner's share to what its site is owed. Every hour, each site's whole credits become
+ *   adds the partner's share to what its site is owed (not for a member's own ads on their own site). Every hour, each site's whole credits become
  *   one entry in its member's history, with fractions carried over.
  *
  * @package AdNetworkCredits
@@ -195,7 +196,8 @@ final class Hub {
 			foreach ( array_slice( (array) $request['slots'], 0, self::MAX_SLOTS ) as $slot ) {
 				$slot_id = substr( preg_replace( '/[^A-Za-z0-9_-]/', '', (string) ( $slot['id'] ?? '' ) ), 0, 40 );
 				$size    = sanitize_key( (string) ( $slot['size'] ?? '' ) );
-				if ( '' === $slot_id || ! Sizes::exists( $size ) ) {
+				// "Any size" spots take an exchange ad of any size (its categories aren't this site's).
+				if ( '' === $slot_id || ! ( Sizes::exists( $size ) || Selector::ANY_SIZE === $size ) ) {
 					continue;
 				}
 				$pick = $selector->fill(
@@ -240,7 +242,7 @@ final class Hub {
 	 * Servable ads that can go to a partner site.
 	 *
 	 * @param list<array<string, mixed>> $ads    Servable ads.
-	 * @param int                        $owner  The partner site's member: their own ads stay off it.
+	 * @param int                        $owner  The partner site's member: their own ads go on it free.
 	 * @param string                     $device desktop or mobile.
 	 * @return list<array<string, mixed>>
 	 */
@@ -248,9 +250,10 @@ final class Hub {
 		$now = time();
 		$tz  = wp_timezone();
 		$out = array();
+		$own = array();
 		foreach ( $ads as $ad ) {
 			$id = (int) $ad['id'];
-			if ( ! get_post_meta( $id, self::AD_META, true ) || ! Spending::byMember( $id ) || (int) get_post_field( 'post_author', $id ) === $owner ) {
+			if ( ! get_post_meta( $id, self::AD_META, true ) || ! Spending::byMember( $id ) ) {
 				continue;
 			}
 			if ( ! empty( $ad['schedule'] ) && ! Schedule::isRunning( Schedule::clean( $ad['schedule'] ), $now, $tz ) ) {
@@ -269,9 +272,13 @@ final class Hub {
 				continue;
 			}
 			$ad['sizes'] = array_values( array_unique( array_column( $ad['creatives'], 'size' ) ) );
-			$out[]       = $ad;
+			if ( (int) get_post_field( 'post_author', $id ) === $owner ) {
+				$own[] = $ad; // Free on their own site, so out of credits or over budget doesn't matter.
+			} else {
+				$out[] = $ad;
+			}
 		}
-		return Spending::affordable( $out );
+		return array_merge( $own, Spending::affordable( $out ) );
 	}
 
 	/**
@@ -289,12 +296,56 @@ final class Hub {
 		if ( ! in_array( $event, array( Events::VIEW, Events::CLICK ), true ) || ! Spending::isPaid( (int) $ad_id ) ) {
 			return;
 		}
-		$placement = (string) $wpdb->get_var( $wpdb->prepare( 'SELECT placement FROM `' . Events::table() . '` WHERE id = %d', (int) $serve_id ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery
-		if ( ! str_starts_with( $placement, self::PLACEMENT ) ) {
+		$site_id = self::siteOfServe( (int) $serve_id );
+		if ( ! $site_id || self::isOwnSite( (int) $ad_id, (int) $serve_id ) ) {
 			return;
 		}
 		$share = self::shareOf( Spending::cost( $event, Spending::prices() ), self::share() );
-		Sites::addOwed( (int) substr( $placement, strlen( self::PLACEMENT ) ), $share, Events::VIEW === $event ? 1 : 0, Events::CLICK === $event ? 1 : 0 );
+		Sites::addOwed( $site_id, $share, Events::VIEW === $event ? 1 : 0, Events::CLICK === $event ? 1 : 0 );
+	}
+
+	/** @var array<int, int> Partner site of each serve looked up in this request. */
+	private static array $serveSites = array();
+
+	/**
+	 * The partner site a serve was on, or 0 for this site's own pages.
+	 *
+	 * @param int $serve_id Serve event ID.
+	 */
+	public static function siteOfServe( int $serve_id ): int {
+		global $wpdb;
+		if ( $serve_id <= 0 ) {
+			return 0;
+		}
+		if ( ! isset( self::$serveSites[ $serve_id ] ) ) {
+			$placement                      = (string) $wpdb->get_var( $wpdb->prepare( 'SELECT placement FROM `' . Events::table() . '` WHERE id = %d', $serve_id ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery
+			self::$serveSites[ $serve_id ] = self::siteOfPlacement( $placement );
+		}
+		return self::$serveSites[ $serve_id ];
+	}
+
+	/**
+	 * The partner site in a placement such as `x:3`, or 0.
+	 *
+	 * @param string $placement Placement.
+	 */
+	public static function siteOfPlacement( string $placement ): int {
+		return str_starts_with( $placement, self::PLACEMENT ) ? max( 0, (int) substr( $placement, strlen( self::PLACEMENT ) ) ) : 0;
+	}
+
+	/**
+	 * Whether a serve was a member's own ad on their own partner site: free, and earns nothing.
+	 *
+	 * @param int $ad_id    Ad ID.
+	 * @param int $serve_id Serve event ID.
+	 */
+	public static function isOwnSite( int $ad_id, int $serve_id ): bool {
+		$site_id = self::siteOfServe( $serve_id );
+		if ( ! $site_id ) {
+			return false;
+		}
+		$site = Sites::get( $site_id );
+		return $site && (int) $site->user_id === (int) get_post_field( 'post_author', $ad_id );
 	}
 
 	/**

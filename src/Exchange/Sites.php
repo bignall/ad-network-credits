@@ -3,7 +3,7 @@
  * Partner sites: members add their websites to this site's exchange and get a key for each.
  *
  * A site's key is shown once, when it's added; only a hash is kept. The partner site pastes it
- * into its own Ad Network (Ads → Credits Settings → Exchange) to join. Each site belongs to the member who
+ * into its own Ad Network (Ads → Settings → Exchange) to join. Each site belongs to the member who
  * added it, and what it earns goes to that member's balance.
  *
  * @package AdNetworkCredits
