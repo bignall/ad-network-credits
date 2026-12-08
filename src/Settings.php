@@ -55,10 +55,6 @@ final class Settings {
 			'low_balance'      => 0,
 			'exchange_on'      => 0,
 			'exchange_share'   => 70,
-			'exchange_mix'     => 0,
-			'exchange_hub'     => '',
-			'exchange_key'     => '', // Sent to the exchange when saved; never kept here.
-			'exchange_leave'   => 0,
 			'remove_data'      => 0,
 		);
 	}
@@ -94,13 +90,13 @@ final class Settings {
 	}
 
 	/**
-	 * The add-on's keys in a settings array (never the key, which isn't kept).
+	 * The add-on's keys in a settings array.
 	 *
 	 * @param array<string, mixed> $settings Settings.
 	 * @return array<string, mixed>
 	 */
 	public static function pick( array $settings ): array {
-		return array_diff_key( array_intersect_key( $settings, self::defaults() ), array_flip( array( 'exchange_key', 'exchange_leave', 'remove_data' ) ) );
+		return array_diff_key( array_intersect_key( $settings, self::defaults() ), array_flip( array( 'remove_data' ) ) );
 	}
 
 	/**
@@ -123,24 +119,9 @@ final class Settings {
 		$out['allowance_days']  = max( 1, min( 3650, (int) ( $input['allowance_days'] ?? 30 ) ) );
 		$out['remove_data']     = empty( $input['remove_data'] ) ? 0 : 1;
 
-		// The exchange: running one here, and this site's part in another's.
+		// Running an exchange here. (Showing another site's exchange ads is Ad Network's, since 0.26.0.)
 		$out['exchange_on']    = empty( $input['exchange_on'] ) ? 0 : 1;
 		$out['exchange_share'] = max( 0, min( 100, (int) ( $input['exchange_share'] ?? 70 ) ) );
-		$out['exchange_mix']   = max( 0, min( 100, (int) ( $input['exchange_mix'] ?? $current->get( 'exchange_mix' ) ) ) );
-		$out['exchange_hub']   = esc_url_raw( trim( (string) ( $input['exchange_hub'] ?? $current->get( 'exchange_hub' ) ) ) );
-		if ( ! empty( $input['exchange_leave'] ) ) {
-			Exchange\Partner::leave();
-		}
-		$key = trim( (string) ( $input['exchange_key'] ?? '' ) );
-		if ( '' !== $key ) {
-			$joined = Exchange\Partner::join( $out['exchange_hub'], $key );
-			if ( is_wp_error( $joined ) ) {
-				add_settings_error( self::OPTION, 'adn_exchange', $joined->get_error_message() );
-			} else {
-				/* translators: 1: this site's name in the exchange, 2: the exchange site's name */
-				add_settings_error( self::OPTION, 'adn_exchange', sprintf( __( 'Joined the exchange on %2$s as %1$s.', 'ad-network-credits' ), $joined['name'], $joined['hub'] ), 'success' );
-			}
-		}
 		return $out;
 	}
 }

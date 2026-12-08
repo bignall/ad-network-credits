@@ -269,7 +269,7 @@ final class CreditsPage {
 		echo '<p class="description">' . esc_html(
 			sprintf(
 				/* translators: 1: percentage, 2: what credits are called */
-				__( 'Show this site\'s exchange ads on your own website and earn %1$s%% of what the advertisers pay, in %2$s. Add your website to get a key, then enter it on your website, which needs Ad Network and Ad Network Credits, under Ads → Credits Settings → Exchange.', 'ad-network-credits' ),
+				__( 'Show this site\'s exchange ads on your own website and earn %1$s%% of what the advertisers pay, in %2$s. Add your website to get a key, then enter it in Ad Network on your website, under Ads → Settings → Exchange.', 'ad-network-credits' ),
 				number_format_i18n( Hub::share() ),
 				Credits::name()
 			)
@@ -283,7 +283,7 @@ final class CreditsPage {
 			echo '<p>' . esc_html(
 				sprintf(
 					/* translators: %s: this site's address */
-					__( 'On your website, go to Ads → Credits Settings → Exchange (Ads → Settings → Exchange with Ad Network 0.24), enter this site\'s address (%s) and the key, and save.', 'ad-network-credits' ),
+					__( 'On your website, go to Ads → Settings → Exchange, enter this site\'s address (%s) and the key, and save.', 'ad-network-credits' ),
 					home_url( '/' )
 				)
 			) . '</p></div>';

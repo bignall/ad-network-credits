@@ -11,7 +11,6 @@ declare(strict_types=1);
 namespace AdNetworkCredits\Tasks;
 
 use AdNetworkCredits\Credits\Allowance;
-use AdNetworkCredits\Exchange\Partner;
 use AdNetworkCredits\Settings;
 use AdNetworkCredits\Vendor\Bignall\WPFoundation\Plugin;
 use AdNetworkCredits\Vendor\Bignall\WPFoundation\Tasks\AbstractTask;
@@ -26,7 +25,6 @@ final class SetupTask extends AbstractTask {
 		delete_option( Settings::CARRIED );
 		delete_option( Settings::CARRYOVER );
 		delete_option( Allowance::NEXT );
-		delete_option( Partner::OPTION );
 		delete_option( 'adn_earn_cursor' );
 		wp_unschedule_hook( 'adn_credits_notify' );
 		foreach ( array( '_adn_credits', '_adn_owed', '_adn_signup_earned', '_adn_visit_day', '_adn_view_carry', '_adn_sent_low', '_adn_sent_out' ) as $key ) {

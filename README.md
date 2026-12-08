@@ -8,7 +8,7 @@ Network simple for sites that only run their own ads.
 
 ## Requirements
 
-- **Ad Network 0.25.0 or later**, active. Without it the add-on does nothing except show a notice
+- **Ad Network 0.26.0 or later**, active. Without it the add-on does nothing except show a notice
   saying what it needs.
 - **Tracking turned on in Ad Network** for spending, earning from ads on members' posts, and the
   exchange: views and clicks are what's charged and paid. Turn it on with
@@ -28,7 +28,8 @@ keeps them in its own option (`adn_credits_settings`). The first time the add-on
 from what Ad Network 0.25.0 put aside (`adn_credits_carryover`), or straight from `adn_settings` if
 Ad Network hasn't been updated yet. It doesn't matter which plugin is installed or updated first.
 
-Partner sites that joined an exchange under Ad Network 0.24.0 keep working without joining again.
+Partner sites that joined an exchange keep working without joining again, whichever version they
+joined with.
 
 ## Where things are
 
@@ -109,23 +110,27 @@ Members hold credits, earn them and spend them on their ads. (Built into Ad Netw
 A site can run an exchange: members' own websites show members' ads and earn a share of
 what the advertisers pay. The site that runs it is the **hub**; members' websites are **partners**.
 
+Only the hub needs this add-on. Showing an exchange's ads is part of Ad Network itself (0.26.0), so
+partner sites don't deal with credits at all: the hub counts, charges and pays.
+
 - **On the hub:** **Ads → Credits Settings → Exchange → Run an exchange on this site**, and the share
   partners earn (70% by default). It needs tracking: the hub counts every view and click itself.
 - **Adding a website:** a member adds it under **Ads → Credits → Your sites in the exchange** and
   gets a key, shown once (only a hash is kept). Administrators can add and remove members' sites
   from the member's page there.
-- **Joining:** on the partner site (Ad Network 0.25.0 or later with this add-on, or Ad Network 0.24.0),
-  **Ads → Credits Settings → Exchange** (**Ads → Settings → Exchange** on 0.24.0):
-  the hub's address and the key. Saving sends the key to the hub once
+- **Joining:** on the partner site, **Ads → Settings → Exchange** in Ad Network 0.26.0 or later
+  (or 0.24.0; on 0.25.0 it was in this add-on's settings): the hub's address and the key. Saving sends the key to the hub once
   (`POST /wp-json/adn/v1/exchange/join`, key in `X-ADN-Key`); the hub checks it and that the
   partner's address matches the one the key was made for.
 - **Which ads:** members' ads marked **Also show** under Ads → Credits → Ads and budgets. They pay
-  the same prices on partner sites, from the same budgets, and pause the same way. Not shown on
-  partners: a site owner's own ads (on their own site), HTML ads with third-party code, and ads
+  the same prices on partner sites, from the same budgets, and pause the same way. A member's own
+  ads also go on their own partner site, **free**: nothing is charged for them there, the site earns
+  nothing from them, and they show even when the member is out of credits or over budget. Not
+  shown on partners: HTML ads with third-party code, and ads
   limited by "Only show on" targeting (that's about the hub's pages; phones-or-desktops still
   applies). Ads by editors and administrators aren't in the exchange.
 - **Showing:** the partner's loader asks the hub (`POST /wp-json/adn/v1/exchange/serve`, by size
-  only) for spots the partner has no ad for, and, with **Exchange ads in N% of spots**, for that
+  only; an "Any size" spot takes an exchange ad of any size) for spots the partner has no ad for, and, with **Exchange ads in N% of spots**, for that
   share of spots first; a spot either side leaves empty asks the other. The hub only answers
   browsers on the partner's own address (their `Origin`), records each serve as placement `x:{site}`,
   and the ad reports its view and click to the hub. Partners count and store nothing.
@@ -136,13 +141,12 @@ what the advertisers pay. The site that runs it is the **hub**; members' website
 
 ## How it plugs into Ad Network
 
-It uses Ad Network's hooks (0.25.0):
+It uses Ad Network's hooks:
 
 | Hook | What the add-on does with it |
 | --- | --- |
 | `adn_servable_ads` | Holds back members' ads that can't pay now (out of credits, budget spent, waiting for tracking) |
 | `adn_feed_ad_ids` | Leaves members' ads out of the sharing feed |
-| `adn_frontend_config` | On a partner site, adds the exchange as the loader's `remote` ad server |
 | `adn_event_recorded` | Charges for views and clicks, and adds partner sites' shares |
 | `adn_ready` | Starts the add-on after Ad Network |
 
@@ -168,8 +172,8 @@ Ad Network's own ads and settings are never touched.
 
 | Version | Scope | Status |
 | --- | --- | --- |
-| 1.0.0 | Credits, earning, spending and the exchange, moved from Ad Network 0.24.0 unchanged | **Done** |
-| 1.1.0 | Exchange: a member's own ads on their own partner site (no charge, no share); "any size" spots filled from the exchange | Planned, if wanted |
+| 1.0.0 | Credits, earning, spending and the exchange, moved from Ad Network 0.24.0 unchanged | Done |
+| 1.1.0 | Showing exchange ads moves to Ad Network 0.26.0 (partners need no add-on); a member's own ads on their own partner site, free; "Any size" spots filled from the exchange | **Done** |
 | 2.0.0 | Buying credits and placements (Ad Network's old phase 5) | Planned |
 
 ## Development
