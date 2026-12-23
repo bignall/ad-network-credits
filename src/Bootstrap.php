@@ -35,16 +35,18 @@ final class Bootstrap {
 	/**
 	 * Why the add-on can't run, or null when Ad Network is active and new enough.
 	 *
+	 * Not translated: this is checked before init, and loading translations that early makes
+	 * WordPress print a notice on sites that show debug messages, which stops redirects.
+	 *
 	 * @internal A WP Foundation requirement.
 	 */
 	public static function adNetworkMissing(): ?string {
 		$version = self::adNetworkVersion();
 		if ( null === $version ) {
-			return __( 'Ad Network Credits needs the Ad Network plugin. Install and activate Ad Network first.', 'ad-network-credits' );
+			return 'Ad Network Credits needs the Ad Network plugin. Install and activate Ad Network first.';
 		}
 		if ( version_compare( $version, self::NEEDS_AD_NETWORK, '<' ) ) {
-			/* translators: 1: needed Ad Network version, 2: installed version */
-			return sprintf( __( 'Ad Network Credits needs Ad Network %1$s or later (this site has %2$s). Update Ad Network.', 'ad-network-credits' ), self::NEEDS_AD_NETWORK, $version );
+			return sprintf( 'Ad Network Credits needs Ad Network %1$s or later (this site has %2$s). Update Ad Network.', self::NEEDS_AD_NETWORK, $version );
 		}
 		return null;
 	}

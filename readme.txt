@@ -5,7 +5,7 @@ Requires at least: 6.4
 Tested up to: 6.9
 Requires PHP: 8.1
 Requires Plugins: ad-network
-Stable tag: 1.1.0
+Stable tag: 1.1.1
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -25,6 +25,9 @@ Spending, earning from ads and the exchange need Ad Network's tracking turned on
 Coming from Ad Network 0.24.0 or earlier, where these were built in? Nothing is lost: the add-on picks up your balances, history, budgets, partner sites and settings when it's activated.
 
 == Changelog ==
+
+= 1.1.1 =
+* Fixed: when Ad Network was missing or too old, sites that show debug messages printed a notice on every page, which could stop redirects such as cloaked links from working.
 
 = 1.1.0 =
 * Partner sites no longer need this add-on: showing ads from an exchange is part of Ad Network 0.26.0, under Ads → Settings → Exchange. This add-on now only runs exchanges. Needs Ad Network 0.26.0.
